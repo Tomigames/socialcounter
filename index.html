@@ -47,6 +47,7 @@
     margin: 0 0 0.25rem;
   }
   .sub { color: var(--muted); font-size: 0.875rem; margin: 0 0 2rem; }
+  .stale { color: var(--warn); font-weight: 600; }
   .grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
@@ -183,7 +184,7 @@
 <body>
   <div class="wrap">
     <h1>FIRST Robotics &mdash; Instagram followers</h1>
-    <p class="sub">Last checked Thu 10 Dec 2026, 03:14 &middot; 4 readings logged</p>
+    <p class="sub">Last checked <span id="stamp" data-utc="2026-12-10T03:14:33Z">Thu 10 Dec 2026, 03:14 UTC</span> &middot; 4 readings logged</p>
 
     <div class="grid">
     <section class="card">
@@ -240,5 +241,38 @@
       <code>history.csv</code>, which is what draws the trend lines.
     </footer>
   </div>
+
+<script>
+(function () {
+  var el = document.getElementById('stamp');
+  if (!el) { return; }
+  var iso = el.getAttribute('data-utc');
+  if (!iso) { return; }
+  var when = new Date(iso);
+  if (isNaN(when.getTime())) { return; }
+
+  var local = when.toLocaleString(undefined, {
+    weekday: 'short', day: 'numeric', month: 'short',
+    hour: '2-digit', minute: '2-digit'
+  });
+
+  var mins = Math.round((Date.now() - when.getTime()) / 60000);
+  var ago;
+  if (mins < 2)        { ago = 'just now'; }
+  else if (mins < 60)  { ago = mins + ' min ago'; }
+  else if (mins < 120) { ago = 'an hour ago'; }
+  else if (mins < 1440){ ago = Math.round(mins / 60) + ' hours ago'; }
+  else if (mins < 2880){ ago = 'yesterday'; }
+  else                 { ago = Math.round(mins / 1440) + ' days ago'; }
+
+  el.textContent = local + ' · ' + ago;
+
+  // Updates are every 3 hours, so anything past ~4 is a missed run.
+  if (mins > 240) {
+    el.className = 'stale';
+    el.title = 'Expected an update every 3 hours';
+  }
+})();
+</script>
 </body>
 </html>
