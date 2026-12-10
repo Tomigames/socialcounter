@@ -280,7 +280,11 @@ if ($PageOnly) {
 }
 
 $now = Get-Date
-$stamp = $now.ToString('yyyy-MM-dd HH:mm:ss')
+# history.csv is always UTC. Runs happen both here and on a GitHub runner,
+# so recording each machine's local clock would interleave two timezones in
+# one column and make the ordering meaningless.
+$nowUtc = $now.ToUniversalTime()
+$stamp = $nowUtc.ToString('yyyy-MM-dd HH:mm:ss')
 $results = @()
 $mockCounts = @{ 'first.texas' = 6291; 'firstroboticscalifornia' = 6744 }
 
@@ -484,6 +488,7 @@ $pageTemplate = @'
     margin: 0 0 0.25rem;
   }
   .sub { color: var(--muted); font-size: 0.875rem; margin: 0 0 2rem; }
+  .stale { color: var(--warn); font-weight: 600; }
   .grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
@@ -620,7 +625,7 @@ $pageTemplate = @'
 <body>
   <div class="wrap">
     <h1>FIRST Robotics &mdash; Instagram followers</h1>
-    <p class="sub">Last checked __STAMP__ &middot; __POINTS__</p>
+    <p class="sub">Last checked <span id="stamp" data-utc="__STAMPISO__">__STAMP__</span> &middot; __POINTS__</p>
 
     <div class="grid">
 __CARDS__
@@ -633,6 +638,39 @@ __CARDS__
       <code>history.csv</code>, which is what draws the trend lines.
     </footer>
   </div>
+
+<script>
+(function () {
+  var el = document.getElementById('stamp');
+  if (!el) { return; }
+  var iso = el.getAttribute('data-utc');
+  if (!iso) { return; }
+  var when = new Date(iso);
+  if (isNaN(when.getTime())) { return; }
+
+  var local = when.toLocaleString(undefined, {
+    weekday: 'short', day: 'numeric', month: 'short',
+    hour: '2-digit', minute: '2-digit'
+  });
+
+  var mins = Math.round((Date.now() - when.getTime()) / 60000);
+  var ago;
+  if (mins < 2)        { ago = 'just now'; }
+  else if (mins < 60)  { ago = mins + ' min ago'; }
+  else if (mins < 120) { ago = 'an hour ago'; }
+  else if (mins < 1440){ ago = Math.round(mins / 60) + ' hours ago'; }
+  else if (mins < 2880){ ago = 'yesterday'; }
+  else                 { ago = Math.round(mins / 1440) + ' days ago'; }
+
+  el.textContent = local + ' · ' + ago;
+
+  // Updates are every 3 hours, so anything past ~4 is a missed run.
+  if (mins > 240) {
+    el.className = 'stale';
+    el.title = 'Expected an update every 3 hours';
+  }
+})();
+</script>
 </body>
 </html>
 '@
@@ -642,20 +680,34 @@ if (Test-Path $historyPath) { $pointCount = (Import-Csv $historyPath | Measure-O
 $pointsText = "$pointCount readings logged"
 if ($pointCount -eq 1) { $pointsText = '1 reading logged' }
 
-$stampText = $now.ToString('ddd d MMM yyyy, HH:mm')
+# The page is read from several timezones and published from a UTC runner,
+# so the timestamp goes in as ISO-8601 UTC and the browser renders it in the
+# reader's own timezone. The text below is only the no-JavaScript fallback,
+# which is why it says UTC out loud.
+$stampUtc = $nowUtc
 if ($PageOnly) {
     # The page wasn't refreshed from the API, so date it by the newest reading.
-    $stampText = 'never (page rebuilt from history)'
+    $stampUtc = $null
     if (Test-Path $historyPath) {
         $newest = Import-Csv $historyPath | Sort-Object timestamp | Select-Object -Last 1
         if ($newest) {
-            $stampText = ([datetime]$newest.timestamp).ToString('ddd d MMM yyyy, HH:mm')
+            $stampUtc = [datetime]::SpecifyKind([datetime]$newest.timestamp, [DateTimeKind]::Utc)
         }
     }
 }
 
+if ($stampUtc) {
+    $stampIso = $stampUtc.ToString('yyyy-MM-ddTHH:mm:ssZ')
+    $stampText = $stampUtc.ToString('ddd d MMM yyyy, HH:mm') + ' UTC'
+}
+else {
+    $stampIso = ''
+    $stampText = 'never (page rebuilt from empty history)'
+}
+
 $html = $pageTemplate
 $html = $html.Replace('__CARDS__', $cards)
+$html = $html.Replace('__STAMPISO__', $stampIso)
 $html = $html.Replace('__STAMP__', $stampText)
 $html = $html.Replace('__POINTS__', $pointsText)
 $html = $html.Replace('__COMBINED__', $combinedText)
