@@ -1,0 +1,5 @@
+# Keep LF in the repo. The workflow's bash steps fail on CRLF
+# ("$'\r': command not found") if Windows line endings get committed.
+* text=auto
+*.yml text eol=lf
+*.ps1 text eol=lf

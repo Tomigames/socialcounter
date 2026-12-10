@@ -1,0 +1,10 @@
+# ---------------------------------------------------------------
+#  NEVER commit the API key. It goes in a GitHub Secret instead,
+#  not in the repo. If you ever see api-key.txt in `git status`,
+#  stop and check this file is still here.
+# ---------------------------------------------------------------
+api-key.txt
+
+# Local preview page. CI publishes index.html instead, so this
+# one staying out of git avoids a conflict on every run.
+counter.html

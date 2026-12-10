@@ -1,0 +1,97 @@
+name: Update follower counts
+
+on:
+  # Rebuild whenever you push a change to main, so editing the script or
+  # the layout republishes the page by itself.
+  #
+  # This does not loop, for two reasons. GitHub never triggers a workflow
+  # from a push made with GITHUB_TOKEN, which is what the commit step below
+  # uses. And paths-ignore means even a hand-edited commit to the generated
+  # files wouldn't start a run.
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - 'index.html'
+      - 'history.csv'
+      - 'README.md'
+      - '.gitignore'
+
+  # Every 3 hours. The minute is deliberately not :00 — GitHub queues
+  # cron jobs from the whole world on the hour, so off-peak minutes
+  # start sooner. Scheduled runs are best-effort and can be late.
+  schedule:
+    - cron: '17 */3 * * *'
+
+  # This is the manual trigger: Actions tab -> "Update follower counts"
+  # -> "Run workflow". Gives you an on-demand refresh.
+  workflow_dispatch:
+
+# Needed so the job can commit the refreshed page and history back.
+permissions:
+  contents: write
+
+# Never let two runs commit at once; a queued run waits instead.
+concurrency:
+  group: follower-counts
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v4
+
+      - name: Build the page
+        shell: pwsh
+        env:
+          # Set this in Settings -> Secrets and variables -> Actions.
+          # The script falls back to this when api-key.txt is absent,
+          # and api-key.txt is gitignored, so CI always uses the secret.
+          BD_TOKEN: ${{ secrets.BD_TOKEN }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          # A push is normally a layout or script change, not a request for
+          # fresh numbers, so rebuild from the logged history and spend no
+          # credits. The schedule and the manual button do real pulls.
+          # Exception: the very first push has no history yet, so pull live.
+          $livePull = $true
+          if ($env:EVENT -eq 'push' -and (Test-Path 'history.csv')) {
+            $livePull = $false
+          }
+
+          if ($livePull) {
+            if (-not $env:BD_TOKEN) {
+              Write-Host '::error::BD_TOKEN secret is not set. Add it under Settings -> Secrets and variables -> Actions.'
+              exit 1
+            }
+            Write-Host "::notice::Live pull from brightdata (trigger: $env:EVENT)"
+            ./Update-Counts.ps1 -NoOpen -OutFile index.html
+          }
+          else {
+            Write-Host '::notice::Push build - rebuilding page from history.csv, no API call'
+            ./Update-Counts.ps1 -NoOpen -PageOnly -OutFile index.html
+          }
+
+      - name: Commit the new numbers
+        run: |
+          git config user.name  'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add index.html history.csv
+          if git diff --staged --quiet; then
+            echo "Counts unchanged, nothing to commit."
+          else
+            git commit -m "counts: $(date -u '+%Y-%m-%d %H:%M UTC')"
+            git push
+          fi
+
+      - name: Show what is live
+        run: |
+          echo "### Follower counts updated" >> $GITHUB_STEP_SUMMARY
+          echo '' >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          tail -n 3 history.csv >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          echo 'https://socialcounter.ariasi.org' >> $GITHUB_STEP_SUMMARY

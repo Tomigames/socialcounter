@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FIRST Robotics follower counter</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #0e1116;
+    --panel: #161b22;
+    --line: #262d38;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --up: #3fb950;
+    --down: #f85149;
+    --warn: #d29922;
+    --accent: #58a6ff;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f6f8fa;
+      --panel: #ffffff;
+      --line: #d8dee4;
+      --text: #1f2328;
+      --muted: #636c76;
+      --up: #1a7f37;
+      --down: #cf222e;
+      --warn: #9a6700;
+      --accent: #0969da;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 2.5rem 1.5rem 3rem;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; }
+  h1 {
+    font-size: 1.35rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin: 0 0 0.25rem;
+  }
+  .sub { color: var(--muted); font-size: 0.875rem; margin: 0 0 2rem; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+    gap: 1.25rem;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 1.4rem 1.5rem 1.5rem;
+  }
+  .card header {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.1rem;
+  }
+  .dot {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: var(--accent); flex: none;
+  }
+  .card h2 {
+    font-size: 0.9rem; font-weight: 600; margin: 0;
+    letter-spacing: 0.01em;
+  }
+  .handle {
+    font-size: 0.8rem; color: var(--muted);
+    text-decoration: none; margin-left: auto;
+  }
+  .handle:hover { color: var(--accent); text-decoration: underline; }
+  .count {
+    font-size: 3.4rem;
+    font-weight: 650;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .count-label {
+    color: var(--muted);
+    font-size: 0.8rem;
+    margin: 0.4rem 0 0;
+  }
+  .spark-wrap { color: var(--accent); margin: 1.1rem 0 0.2rem; min-height: 44px; }
+  .spark { display: block; width: 100%; height: 44px; opacity: 0.85; }
+  .spark-caption, .spark-empty {
+    margin: 0.4rem 0 0;
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+  .spark-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 44px;
+    margin: 0;
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    text-align: center;
+    padding: 0 0.75rem;
+  }
+  dl {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.9rem 0.75rem;
+    margin: 1.2rem 0 0;
+    padding-top: 1.1rem;
+    border-top: 1px solid var(--line);
+  }
+  dl div { min-width: 0; }
+  dt {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    margin-bottom: 0.15rem;
+  }
+  dd {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .arrow {
+    font-size: 0.7em;
+    margin-right: 0.22em;
+    vertical-align: 0.08em;
+  }
+  .up { color: var(--up); }
+  .down { color: var(--down); }
+  .neutral { color: var(--muted); }
+  .note {
+    margin: 1.1rem 0 0;
+    font-size: 0.8rem;
+    line-height: 1.45;
+  }
+  .warn { color: var(--warn); }
+  .total {
+    margin: 1.5rem 0 0;
+    padding: 1rem 1.25rem;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+  .total strong {
+    font-size: 1.4rem;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+  footer {
+    margin-top: 2rem;
+    color: var(--muted);
+    font-size: 0.78rem;
+    line-height: 1.6;
+  }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 0.95em;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 0.1em 0.35em;
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>FIRST Robotics &mdash; Instagram followers</h1>
+    <p class="sub">Last checked Wed 9 Dec 2026, 20:27 &middot; 2 readings logged</p>
+
+    <div class="grid">
+    <section class="card">
+      <header>
+        <span class="dot"></span>
+        <h2>FIRST Texas</h2>
+        <a class="handle" href="https://www.instagram.com/first.texas/" target="_blank" rel="noopener">@first.texas</a>
+      </header>
+      <p class="count">6,199</p>
+      <p class="count-label">followers now</p>
+      <div class="spark-wrap"><p class="spark-empty">Trend line appears after a second reading.</p></div>
+      <dl>
+        <div><dt>Started at</dt><dd>6,168</dd></div>
+        <div><dt>Gained</dt><dd class="up"><span class="arrow">&#9650;</span>+31</dd></div>
+        <div><dt>Growth</dt><dd class="up"><span class="arrow">&#9650;</span>+0.50%</dd></div>
+      </dl>
+      
+    </section>    <section class="card">
+      <header>
+        <span class="dot"></span>
+        <h2>FIRST Robotics California</h2>
+        <a class="handle" href="https://www.instagram.com/firstroboticscalifornia/" target="_blank" rel="noopener">@firstroboticscalifornia</a>
+      </header>
+      <p class="count">6,753</p>
+      <p class="count-label">followers now</p>
+      <div class="spark-wrap"><p class="spark-empty">Trend line appears after a second reading.</p></div>
+      <dl>
+        <div><dt>Started at</dt><dd>6,706</dd></div>
+        <div><dt>Gained</dt><dd class="up"><span class="arrow">&#9650;</span>+47</dd></div>
+        <div><dt>Growth</dt><dd class="up"><span class="arrow">&#9650;</span>+0.70%</dd></div>
+      </dl>
+      
+    </section>
+    </div>
+
+    <p class="total"><strong>+78</strong> followers gained across both accounts since the starting counts.</p>
+
+    <footer>
+      Run <code>Update-Counts.ps1</code> again to refresh this page. Every reading is appended to
+      <code>history.csv</code>, which is what draws the trend lines.
+    </footer>
+  </div>
+</body>
+</html>
