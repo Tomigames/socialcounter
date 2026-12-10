@@ -3,3 +3,7 @@
 * text=auto
 *.yml text eol=lf
 *.ps1 text eol=lf
+
+# history.csv is an append-only log. If two runs append at once, combine both
+# sets of lines instead of raising a conflict the workflow cannot resolve.
+history.csv merge=union

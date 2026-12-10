@@ -80,12 +80,35 @@ jobs:
           git config user.name  'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add index.html history.csv
+
           if git diff --staged --quiet; then
             echo "Counts unchanged, nothing to commit."
-          else
-            git commit -m "counts: $(date -u '+%Y-%m-%d %H:%M UTC')"
-            git push
+            exit 0
           fi
+
+          git commit -m "counts: $(date -u '+%Y-%m-%d %H:%M UTC')"
+
+          # Another run (or a push build) can land a commit between our
+          # checkout and our push, which rejects it as non-fast-forward.
+          # Rebase onto whatever arrived and try again rather than losing
+          # the reading. history.csv is merge=union per .gitattributes, so
+          # concurrent appends combine instead of conflicting.
+          for attempt in 1 2 3; do
+            if git push; then
+              echo "Pushed on attempt $attempt."
+              exit 0
+            fi
+            echo "Push rejected. Rebasing onto origin/main (attempt $attempt of 3)."
+            if ! git pull --rebase origin main; then
+              echo '::error::Rebase conflict while merging concurrent runs; giving up.'
+              git rebase --abort || true
+              exit 1
+            fi
+            sleep 3
+          done
+
+          echo '::error::Could not push after 3 attempts.'
+          exit 1
 
       - name: Show what is live
         run: |
