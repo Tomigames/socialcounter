@@ -17,11 +17,12 @@ on:
       - 'README.md'
       - '.gitignore'
 
-  # Every 3 hours. The minute is deliberately not :00 — GitHub queues
-  # cron jobs from the whole world on the hour, so off-peak minutes
-  # start sooner. Scheduled runs are best-effort and can be late.
+  # Hourly. The minute is deliberately not :00 — GitHub queues cron jobs
+  # from the whole world on the hour, so off-peak minutes start sooner.
+  # Scheduled runs are best-effort and can be late or skipped entirely.
+  # 24 runs a day x 2 records is about 1,440 a month of the 5,000 free.
   schedule:
-    - cron: '17 */3 * * *'
+    - cron: '17 * * * *'
 
   # This is the manual trigger: Actions tab -> "Update follower counts"
   # -> "Run workflow". Gives you an on-demand refresh.

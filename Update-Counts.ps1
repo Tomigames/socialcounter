@@ -606,12 +606,6 @@ $pageTemplate = @'
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.02em;
   }
-  footer {
-    margin-top: 2rem;
-    color: var(--muted);
-    font-size: 0.78rem;
-    line-height: 1.6;
-  }
   code {
     font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
     font-size: 0.95em;
@@ -633,10 +627,6 @@ __CARDS__
 
     <p class="total"><strong>__COMBINED__</strong> followers gained across both accounts since the starting counts.</p>
 
-    <footer>
-      Run <code>Update-Counts.ps1</code> again to refresh this page. Every reading is appended to
-      <code>history.csv</code>, which is what draws the trend lines.
-    </footer>
   </div>
 
 <script>
@@ -664,10 +654,10 @@ __CARDS__
 
   el.textContent = local + ' · ' + ago;
 
-  // Updates are every 3 hours, so anything past ~4 is a missed run.
-  if (mins > 240) {
+  // Updates are hourly, so past ~2 hours a run has clearly been missed.
+  if (mins > 120) {
     el.className = 'stale';
-    el.title = 'Expected an update every 3 hours';
+    el.title = 'Expected an update every hour';
   }
 })();
 </script>

@@ -106,7 +106,7 @@ Three things start a run, and they don't all behave the same:
 | Trigger | What it does | Credits |
 | --- | --- | --- |
 | **Push to `main`** | Rebuilds `index.html` from the existing `history.csv`, so a layout or script change republishes itself | none |
-| **Every 3 hours** | Live pull of both accounts, appended to `history.csv` | 2 records |
+| **Hourly** | Live pull of both accounts, appended to `history.csv` | 2 records |
 | **Run workflow** button | Live pull, on demand | 2 records |
 
 A push rebuilds rather than re-pulls because pushing is normally a code change,
@@ -136,9 +136,9 @@ a token anyone can use. The Actions "Run workflow" button is the manual path.
 - **Cron stops after 60 days of repo inactivity.** GitHub disables scheduled
   workflows on repos with no recent human commits. Bot commits may not count.
   If the numbers go stale for days, check whether Actions has been disabled.
-- **Credits.** Every 3 hours is 8 runs a day, 2 records each, so about 480
-  records a month against the 5,000 free. Changing the cron to hourly would be
-  roughly 1,440 — still inside the allowance, but less headroom.
+- **Credits.** Hourly is 24 runs a day, 2 records each, so about 1,440
+  records a month against the 5,000 free. Dropping to every 3 hours would be
+  roughly 480 if you ever want more headroom.
 - **This is a scraper.** brightdata reads Instagram's internal endpoints, so a
   run can fail through nobody's fault. When that happens the page keeps the last
   good number and labels it stale in amber rather than showing a zero, and
